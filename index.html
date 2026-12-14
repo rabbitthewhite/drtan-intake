@@ -234,7 +234,7 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:36px
 .langsw{color:var(--sand);font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .bar .right{display:flex;gap:16px;align-items:center}
 .restored{background:var(--paper-2);border-radius:var(--r-card);padding:12px 16px;margin-top:16px;font-size:16px}
-.ts{margin-top:20px;min-height:0}
+.ts{margin-top:20px;min-height:0;margin-bottom:24px;scroll-margin-bottom:120px}
 .hint-shot{font-size:16px;color:var(--ink-soft);margin-top:12px}
 @media print{.bar,.navbar,#restart,#saveCopy,.done-band .lotus,.langsw{display:none!important}}
 </style>
@@ -764,7 +764,7 @@ $('restart').addEventListener('click',function(){resetForm();go(0)});
 var tsId=null,tsLoading=false;
 function loadTurnstile(){
   if(!CFG.sitekey||tsLoading)return;tsLoading=true;
-  window.onTsLoad=function(){try{tsId=turnstile.render('#ts',{sitekey:CFG.sitekey,language:CFG.lang,size:'flexible',appearance:'interaction-only'})}catch(e){}};
+  window.onTsLoad=function(){try{tsId=turnstile.render('#ts',{sitekey:CFG.sitekey,language:CFG.lang,size:'flexible',theme:'light',appearance:'interaction-only'})}catch(e){}};
   var s=document.createElement('script');s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTsLoad&render=explicit';s.async=true;s.defer=true;document.head.appendChild(s);
 }
 function tsToken(){try{return tsId!==null&&window.turnstile?(turnstile.getResponse(tsId)||''):''}catch(e){return ''}}
