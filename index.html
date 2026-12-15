@@ -320,6 +320,9 @@ input[type=range]::-moz-range-thumb{box-sizing:border-box;width:28px;height:36px
     </div></div>
   <div class="field" role="group" aria-labelledby="l-ep"><span class="label" id="l-ep">Has this happened before?</span>
     <div class="chips seg" data-radio="episode"></div></div>
+  <div class="field" role="group" aria-labelledby="l-found"><span class="label" id="l-found">How did you find us?</span><span class="hint">Optional. Tick all that apply</span>
+    <div class="chips" data-check="found"></div>
+    <div class="more" id="foundOtherWrap" hidden><input class="input" id="f-foundOther" maxlength="200" aria-label="Other way you found us" placeholder="Tell us more"></div></div>
 </section>
 
 <!-- 3 body map -->
@@ -437,11 +440,12 @@ var OPTS={
   pregnant:['No','Yes','N/A'],
   fainting:['No','Yes'],
   reasons:['Pain / discomfort','Mobility / recovery','Aesthetics','Relaxation','Other'],
+  found:['Google Maps','Google search','Friend or family','A patient of the clinic','Facebook','Instagram','TikTok','Hotel or concierge','Other'],
   conditions:['None of these','Heart / blood pressure','Diabetes','Neurological','Bleeding disorder','Skin condition / infection','Other'],
   allergies:['No known allergies','Medication','Local anaesthetic','Latex','Adhesive / tape']
 };
 var EXCLUSIVE={conditions:'None of these',allergies:'No known allergies'};
-function fresh(){return {radio:{},check:{reasons:[],conditions:[],allergies:[]},pain:null,areas:{},side:{},view:'front'}}
+function fresh(){return {radio:{},check:{reasons:[],conditions:[],allergies:[],found:[]},pain:null,areas:{},side:{},view:'front'}}
 var S=fresh();
 var step=0,returnTo=0,sent=false,formId='';
 var $=function(id){return document.getElementById(id)};
@@ -474,6 +478,7 @@ document.querySelectorAll('[data-check]').forEach(function(box){
 });
 function onChange(k){
   if(k==='reasons')$('reasonOtherWrap').hidden=S.check.reasons.indexOf('Other')<0;
+  if(k==='found')$('foundOtherWrap').hidden=S.check.found.indexOf('Other')<0;
   if(k==='conditions')$('condOtherWrap').hidden=S.check.conditions.indexOf('Other')<0;
   if(k==='fainting')$('faintWrap').hidden=S.radio.fainting!=='Yes';
   saveDraft();
@@ -679,7 +684,7 @@ function build(target,sheet){
     h+=sec('History',null,'<dl>'+row('This condition so far',val('f-hist'))+row('Past history',val('f-past'))+row('Surgeries, injuries, hospital stays',val('f-surg'))+row('Current medications',val('f-meds'))+'</dl>');
   }else{
     h+=sec('About you',1,'<dl>'+row('Full name',name)+row('Phone / WhatsApp / Zalo',val('f-phone'))+row('Date of your visit',fmtDate(val('f-visit')))+row('Date of birth',fmtDate(dob))+row('Gender',opt('gender'))+row('Email',val('f-email'))+row('Nationality',val('f-nat'))+row('Occupation',val('f-occ'))+'</dl>');
-    h+=sec('Reason for your visit',2,'<dl>'+row('Coming for',withOther(S.check.reasons,val('f-reasonOther')))+row('Symptoms',val('f-sym'))+row('Pain level today',painText())+row('Has it happened before',opt('episode'))+'</dl>');
+    h+=sec('Reason for your visit',2,'<dl>'+row('Coming for',withOther(S.check.reasons,val('f-reasonOther')))+row('Symptoms',val('f-sym'))+row('Pain level today',painText())+row('Has it happened before',opt('episode'))+row('How did you find us?',withOther(S.check.found,val('f-foundOther')))+'</dl>');
     h+=sec('Where it hurts',3,miniMaps()+'<dl>'+row('Marked areas',areasText())+'</dl>');
     h+=sec('Your medical history',4,'<dl>'+row('History of this condition',val('f-hist'))+row('Past medical history',val('f-past'))+row('Conditions',withOther(S.check.conditions,val('f-condOther')))+row('Surgeries, injuries or hospital stays',val('f-surg'))+'</dl>');
     h+=sec('Medicines, allergies and goals',5,'<dl>'+row('Current medications',val('f-meds'))+row('Blood thinners',opt('thinners'))+row('Allergies',allergyText())+row('Pregnant or possibly pregnant',opt('pregnant'))+row('Fainting or unusual reaction to needles',faintText())+row('Goals for this visit',val('f-goals'))+'</dl>');
@@ -709,11 +714,11 @@ function saveDraft(){
 }
 function loadDraft(){
   try{var d=JSON.parse(sessionStorage.getItem(DKEY)||'null');if(!d||!d.id)return false;
-    formId=d.id;S=d.S||fresh();S.check=S.check||{reasons:[],conditions:[],allergies:[]};
+    formId=d.id;S=d.S||fresh();S.check=S.check||{};['reasons','conditions','allergies','found'].forEach(function(k){S.check[k]=S.check[k]||[]});
     Object.keys(d.v||{}).forEach(function(k){if($(k))$(k).value=d.v[k]});
     Object.keys(S.radio).forEach(function(k){var i=document.querySelector('input[name="'+k+'"][value="'+S.radio[k]+'"]');if(i){i.checked=true;i.dataset.was='1'}});
     Object.keys(S.check).forEach(function(k){var box=document.querySelector('[data-check="'+k+'"]');if(box)box.querySelectorAll('input').forEach(function(i){i.checked=S.check[k].indexOf(i.value)>=0})});
-    ['reasons','conditions','fainting'].forEach(function(k){onChange(k)});
+    ['reasons','conditions','fainting','found'].forEach(function(k){onChange(k)});
     if(S.pain!==null&&S.pain!==undefined)setPain(S.pain);
     return d.step>=1&&d.step<=6?d.step:0;
   }catch(e){return false}
@@ -754,7 +759,7 @@ function resetForm(){
   S=fresh();shown={};sent=false;formId='';clearDraft();
   $('f-pain').value=0;$('rangewrap').style.setProperty('--f',0);$('painBox').classList.add('unset');$('painNum').textContent='?';$('painWord').textContent=L('Not set yet. Slide or tap a number.');$('f-pain').setAttribute('aria-valuetext',L('Not set'));
   $('ticks').querySelectorAll('button').forEach(function(b){b.classList.remove('on')});
-  ['reasons','conditions','fainting'].forEach(function(k){onChange(k)});
+  ['reasons','conditions','fainting','found'].forEach(function(k){onChange(k)});
   $('review').innerHTML='';$('sheet').innerHTML='';$('sendFail').hidden=true;$('restored').hidden=true;renderMarked();
 }
 $('restart').addEventListener('click',function(){resetForm();go(0)});
@@ -773,7 +778,7 @@ function tsToken(){try{return tsId!==null&&window.turnstile?(turnstile.getRespon
 function payload(){
   var dob=$('f-dob').value;
   return {formId:formId,lang:CFG.lang,channel:CHANNEL,name:val('f-name'),phone:val('f-phone'),visitDate:val('f-visit'),dob:dob,age:age(dob),gender:S.radio.gender||'',email:val('f-email'),
-    nationality:val('f-nat'),occupation:val('f-occ'),reasons:withOther(S.check.reasons,val('f-reasonOther'),true),symptoms:val('f-sym'),
+    nationality:val('f-nat'),occupation:val('f-occ'),reasons:withOther(S.check.reasons,val('f-reasonOther'),true),found:withOther(S.check.found,val('f-foundOther'),true),symptoms:val('f-sym'),
     pain:painText(true),pattern:S.radio.episode||'',areas:areasText(true),history:val('f-hist'),past:val('f-past'),
     conditions:withOther(S.check.conditions,val('f-condOther'),true),conditionsList:S.check.conditions.slice(),surgeries:val('f-surg'),meds:val('f-meds'),thinners:S.radio.thinners||'',
     allergies:allergyText(true),allergyList:S.check.allergies.slice(),allergyDetail:val('f-allDetail'),pregnant:S.radio.pregnant||'',fainting:faintText(true),goals:val('f-goals'),
@@ -785,7 +790,7 @@ function plainText(){
   Lx.push('',L('Check before treatment').toUpperCase()+': '+flags().join('; '),'');
   [['Coming for',withOther(S.check.reasons,val('f-reasonOther'))],['Symptoms',p.symptoms],['Pain level today',painText()],['Pattern',opt('episode')],['Marked areas',areasText().replace(/\n/g,'; ')],
    ['History of this condition',p.history],['Past medical history',p.past],['Conditions',withOther(S.check.conditions,val('f-condOther'))],['Surgeries, injuries or hospital stays',p.surgeries],['Current medications',p.meds],
-   ['Blood thinners',opt('thinners')],['Allergies',allergyText()],['Pregnant or possibly pregnant',opt('pregnant')],['Fainting or unusual reaction to needles',faintText()],['Goals for this visit',p.goals]].forEach(function(x){if(x[1])Lx.push(L(x[0])+': '+x[1])});
+   ['Blood thinners',opt('thinners')],['Allergies',allergyText()],['Pregnant or possibly pregnant',opt('pregnant')],['Fainting or unusual reaction to needles',faintText()],['Goals for this visit',p.goals],['How did you find us?',withOther(S.check.found,val('f-foundOther'))]].forEach(function(x){if(x[1])Lx.push(L(x[0])+': '+x[1])});
   Lx.push('',L('I agree that the clinic may collect and use the health details on this form to prepare for and give my treatment.'));
   return Lx.join('\n');
 }
@@ -853,7 +858,7 @@ if($('sample'))$('sample').addEventListener('click',function(){
     'f-meds':'Ibuprofen when needed','f-allDetail':'Latex gloves give me a rash','f-faintDetail':'Felt faint once during a blood test',
     'f-goals':'Less pain when sitting at work, and a few exercises I can do at home.'};
   Object.keys(F).forEach(function(k){$(k).value=F[k]});
-  setRadio('gender','Female');setChecks('reasons',['Pain / discomfort','Mobility / recovery']);setPain(6);setRadio('episode','Recurrent');
+  setRadio('gender','Female');setChecks('reasons',['Pain / discomfort','Mobility / recovery']);setChecks('found',['Google Maps','Friend or family']);setPain(6);setRadio('episode','Recurrent');
   S.areas={'b-lback-r':'Strong','b-lats-l':'Moderate','b-glute-r':'Moderate','b-neck':'Mild'};S.side={'b-neck':'Right'};
   setChecks('conditions',['None of these']);setRadio('thinners','No');setChecks('allergies',['Latex']);setRadio('pregnant','No');setRadio('fainting','Yes');
   go(1);
